@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    html, body { margin: 0; }
+    body { width: 320px; font: 13.5px/1.45 var(--font); color: var(--text); background: var(--surface); }
+    .wrap { padding: 14px 16px 12px; }
+    header { display: flex; align-items: center; gap: 8px; }
+    header img { width: 22px; height: 22px; }
+    header b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    header a { margin-left: auto; font-size: 12px; color: var(--muted); text-decoration: none; }
+    header a:hover { color: var(--text); text-decoration: underline; }
+    .site { display: flex; align-items: center; gap: 7px; margin: 14px 0 12px; font-size: 13px; }
+    .site .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+    .site.off .dot { background: #a1a1aa; }
+    .site b { font-weight: 600; }
+    .site .tag { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 6px; }
+    .primary { display: block; width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: 600 14px var(--font); cursor: pointer; transition: background .15s; }
+    .primary:hover { background: var(--accent-hover); }
+    .hint { margin: 6px 2px 12px; font-size: 12px; color: var(--muted); }
+    .list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 9px 12px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .row:first-child { border-top: 0; }
+    .row:hover { background: var(--surface-2); }
+    .row span { font-weight: 550; }
+    .row small { font-size: 11.5px; color: var(--muted); }
+    button:disabled { opacity: .5; cursor: default; }
+    .blocked p { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+    #status { font-size: 12.5px; margin-top: 10px; color: var(--danger); }
+    #status.ok { color: var(--ok); }
+    #status:empty { display: none; }
+    footer { display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="icons/icon48.png" alt="" />
+      <b>Zurp</b>
+      <a href="supported.html" target="_blank" id="appsLink">Supported apps</a>
+    </header>
+
+    <div class="site off" id="siteRow"><span class="dot"></span><span id="siteName">Checking this page…</span><span class="tag" id="siteTag" hidden></span></div>
+
+    <section id="ready" hidden>
+      <button id="scrollBtn" class="primary">Export this chat</button>
+      <p class="hint" id="hint">Scrolls back to the first message, then saves everything.</p>
+      <div class="list">
+        <button id="fastBtn" class="row" hidden><span>Fast export</span><small>Whole chat in one go, no scrolling</small></button>
+        <button id="pickBtn" class="row"><span>Pick messages</span><small>Click one message and Zurp finds the rest</small></button>
+        <button id="importBtn" class="row"><span>Open an export file</span><small>Best for huge chats · WhatsApp, Instagram, Telegram, ChatGPT…</small></button>
+      </div>
+    </section>
+
+    <section id="blocked" class="blocked" hidden>
+      <p id="blockedText">Your browser doesn't let extensions read this page. Open a chat on any website, then click Zurp again.</p>
+      <div class="list">
+        <button id="importBtn2" class="row"><span>Open an export file</span><small>WhatsApp, Instagram, Telegram, ChatGPT and more</small></button>
+      </div>
+    </section>
+
+    <div id="status"></div>
+    <footer><span>Free · Unlimited · Private</span><span id="stat"></span></footer>
+  </div>
+  <script src="sites.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Zurp Chat Extractor</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="export.css" />
+</head>
+<body>
+  <div id="toolbar">
+    <div class="tb-row">
+      <div class="tb-left">
+        <a class="logo" title="Zurp Chat Extractor"><img src="icons/icon48.png" alt="" /><span>Zurp</span></a>
+        <span id="tbInfo"></span>
+      </div>
+      <div class="tb-right">
+        <a class="ghost link" href="supported.html" target="_blank">Supported apps</a>
+        <button id="importOpenBtn" class="ghost">Open export file</button>
+      </div>
+    </div>
+    <div class="tb-row" id="exportControls" hidden>
+      <div class="tb-left parts">
+        <label class="seg">Per PDF
+          <select id="partSize">
+            <option value="0">All (one PDF)</option>
+            <option value="150">150 msgs</option>
+            <option value="300">300 msgs</option>
+            <option value="500">500 msgs</option>
+            <option value="1000">1000 msgs</option>
+          </select>
+        </label>
+        <div class="pager">
+          <button id="prevBtn" title="Previous part">‹</button>
+          <span id="partLabel"></span>
+          <button id="nextBtn" title="Next part">›</button>
+        </div>
+        <label class="seg" id="meWrap" hidden>You are
+          <select id="meSelect"></select>
+        </label>
+        <button id="swapBtn" class="ghost" hidden title="Smart mode guessed who wrote what. Swap if it's the wrong way round.">⇄ Swap sides</button>
+      </div>
+      <div class="tb-right">
+        <div class="fmt-group">
+          <button id="copyBtn">Copy all text</button>
+          <button id="mdBtn">.md</button>
+          <button id="txtBtn">.txt</button>
+          <button id="htmlBtn">.html</button>
+        </div>
+        <button id="pdfBtn" class="primary">Save as PDF</button>
+      </div>
+    </div>
+    <div id="tip" hidden>In the print window choose <b>Save as PDF</b> (Firefox: <b>Save to PDF</b>). Huge chat? Save each part with ‹ ›. The .md / .txt / .html downloads always contain the <b>whole</b> chat.</div>
+    <div id="readBar"></div>
+  </div>
+
+  <!-- Import panel for official data exports -->
+  <section id="importPanel" hidden>
+    <h2>Open an export file</h2>
+    <p class="howto">Most apps let you download your own data. That file holds every message, even in chats too big for the website to load. Zurp reads it on your computer; nothing is uploaded.</p>
+    <label class="drop" id="dropZone">
+      <div class="drop-t">Drop files, a folder or a .zip here</div>
+      <div class="drop-s"><span class="filebtn">Choose files</span> · <span class="filebtn" id="folderBtn">choose a folder</span> · zip files don't need unzipping</div>
+      <input type="file" id="fileInput" accept=".json,.html,.htm,.txt,.csv,.js,.zip,.tar,application/json,text/html,text/plain,text/csv,application/zip" multiple hidden />
+      <input type="file" id="folderInput" webkitdirectory multiple hidden />
+    </label>
+    <div id="importStatus"></div>
+    <div id="convPicker" hidden>
+      <input type="search" id="convSearch" placeholder="Search chats by name…" />
+      <div id="convList"></div>
+    </div>
+    <h3 class="howto-h">Where to get the file</h3>
+    <div class="howto-grid" id="howtoGrid"></div>
+  </section>
+
+  <main id="doc" hidden>
+    <header id="docHeader"></header>
+    <section id="messages"></section>
+    <footer id="docFooter">Extracted with Zurp Chat Extractor</footer>
+  </main>
+
+  <div id="emptyMsg" class="loading"><span class="spinner"></span>Loading your chat…</div>
+
+  <script src="lib/marked.min.js"></script>
+  <script src="sites.js"></script>
+  <script src="convert.js"></script>
+  <script src="importers.js"></script>
+  <script src="export.js"></script>
+</body>
+</html>

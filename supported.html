@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Zurp · Supported apps</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 22px 70px; }
+    .top { display: flex; align-items: center; gap: 10px; }
+    .top img { width: 28px; height: 28px; }
+    h1 { font-size: 26px; letter-spacing: -.02em; margin: 18px 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 26px; max-width: 640px; }
+    h2 { font-size: 15px; margin: 34px 0 8px; }
+    h2 small { color: var(--muted); font-weight: 450; margin-left: 6px; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: 9px 14px; border-top: 1px solid var(--border); vertical-align: top; font-size: 13.5px; }
+    th { border-top: 0; font-size: 12px; color: var(--muted); font-weight: 550; background: var(--surface-2); }
+    td a { color: var(--text); text-decoration: none; font-weight: 550; }
+    td a:hover { text-decoration: underline; }
+    .t { display: inline-block; font-size: 11.5px; border-radius: 6px; padding: 0 7px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .t.tuned { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+    .file { color: var(--muted); font-size: 12.5px; }
+    .no { color: var(--muted); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 13px; }
+    .card b { display: block; margin-bottom: 2px; }
+    .card span { color: var(--muted); }
+    ul.plain { margin: 0; padding-left: 18px; color: var(--muted); }
+    ul.plain li { margin: 4px 0; }
+    ul.plain b { color: var(--text); font-weight: 550; }
+    @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } .hide-s { display: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><img src="icons/icon48.png" alt="" /><b>Zurp Chat Extractor</b></div>
+    <h1>Where can Zurp export chats from?</h1>
+    <p class="lead">Almost any chat you can open in your browser, plus the official export files from the apps below. Everything happens on your computer. Nothing is uploaded.</p>
+
+    <div class="cards">
+      <div class="card"><b>Export this chat</b><span>Open a chat and click Zurp. It scrolls back to the first message and saves everything.</span></div>
+      <div class="card"><b>Pick messages</b><span>On any other page, click one message and Zurp finds the rest.</span></div>
+      <div class="card"><b>Open an export file</b><span>For huge chats, open the app's own data download (zip, JSON, TXT…).</span></div>
+    </div>
+
+    <h2>AI chats <small id="nAi"></small></h2>
+    <table><thead><tr><th>Site</th><th>Live export</th><th class="hide-s">Export file</th></tr></thead><tbody id="ai"></tbody></table>
+
+    <h2>Chat apps (web versions) <small id="nApp"></small></h2>
+    <table><thead><tr><th>App</th><th>Live export</th><th class="hide-s">Export file Zurp can open</th></tr></thead><tbody id="app"></tbody></table>
+
+    <h2>Any other website</h2>
+    <table><tbody>
+      <tr><td><b>Support chats, forums, community chats, other AI tools…</b><br><span class="file">Smart mode finds the message list by itself. If it picks the wrong part of the page, use <b>Pick messages</b>.</span></td><td><span class="t">Smart mode</span></td></tr>
+    </tbody></table>
+
+    <h2>Live export labels</h2>
+    <ul class="plain">
+      <li><b>Tuned</b>: Zurp has a reader made for this site. It knows who wrote each message and keeps code, tables and math.</li>
+      <li><b>Smart mode</b>: Zurp works out the layout by itself. Who wrote what is guessed from the layout, and you can swap sides on the PDF page.</li>
+      <li>If a tuned site changes its layout, Zurp switches to Smart mode by itself, so you still get your chat.</li>
+    </ul>
+
+    <h2>Not possible from a browser</h2>
+    <ul class="plain">
+      <li><b>Signal, iMessage, Viber, LINE, WeChat</b>: no normal web chat page and no readable export.</li>
+      <li><b>Phone backups</b> (WhatsApp / Telegram on Google Drive or iCloud): encrypted and only for restoring.</li>
+      <li><b>Disappearing / view-once messages</b>: the apps don't keep them.</li>
+    </ul>
+
+    <h2>Playing fair</h2>
+    <ul class="plain">
+      <li>Zurp only reads a tab after you click it, and only the chat you have open. It needs no access to any site in advance.</li>
+      <li>No bots, no logins, no tokens: it reads what's already on your screen, like copy and paste.</li>
+      <li>Your chats never leave your computer. No servers, no tracking, no account.</li>
+      <li>Only export chats you're part of, and respect the other people in them.</li>
+    </ul>
+  </main>
+  <script src="sites.js"></script>
+  <script src="supported.js"></script>
+</body>
+</html>
