@@ -1,0 +1,135 @@
+# Release Zurp: push a tag like v3.1.0 and this workflow will
+#   1. check the tag matches manifest.json, build both packages and run Mozilla's linter
+#   2. create a GitHub Release with both zips attached
+#   3. submit the Firefox package to addons.mozilla.org   (if the AMO secrets are set)
+#   4. submit the Chrome package to the Chrome Web Store  (if the CWS secrets are set)
+# Both stores still review every version before users get it.
+#
+# Secrets (Settings -> Secrets and variables -> Actions -> New repository secret):
+#   Firefox: AMO_JWT_ISSUER, AMO_JWT_SECRET
+#   Chrome : CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN, CWS_PUBLISHER_ID, CWS_EXTENSION_ID
+# A store whose secrets are missing is skipped (no failure), so you can start with Firefox only.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "Which stores to submit to"
+        type: choice
+        options: [both, firefox, chrome, none]
+        default: both
+      chrome_draft:
+        description: "Chrome: upload as a draft only (don't submit for review)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # to create the GitHub Release
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Read version
+        id: v
+        run: echo "version=$(python3 -c 'import json;print(json.load(open("manifest.json"))["version"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Build (and check the tag matches manifest.json)
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            python3 scripts/build.py --check-tag "${GITHUB_REF_NAME}"
+          else
+            python3 scripts/build.py
+          fi
+
+      - name: Mozilla linter
+        run: npx --yes web-ext@10 lint --source-dir release/firefox-unpacked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+          retention-days: 30
+
+      - name: GitHub Release with both zips
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Zurp ${{ steps.v.outputs.version }}
+          body_path: release/release-notes.md
+          files: |
+            release/zurp-chrome-${{ steps.v.outputs.version }}.zip
+            release/zurp-firefox-${{ steps.v.outputs.version }}.zip
+
+  firefox:
+    needs: build
+    if: github.event_name == 'push' || inputs.stores == 'both' || inputs.stores == 'firefox'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Submit to addons.mozilla.org (listed)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::notice::AMO secrets not set, skipping Firefox."; exit 0
+          fi
+          npx --yes web-ext@10 sign \
+            --source-dir release/firefox-unpacked \
+            --artifacts-dir web-ext-artifacts \
+            --channel listed \
+            --amo-metadata release/amo-metadata.json \
+            --approval-timeout 0
+          echo "::notice::Firefox ${{ needs.build.outputs.version }} submitted. Mozilla will email you after review."
+
+  chrome:
+    needs: build
+    if: github.event_name == 'push' || inputs.stores == 'both' || inputs.stores == 'chrome'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Submit to the Chrome Web Store (API v2)
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          DRAFT: ${{ inputs.chrome_draft }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ -z "$REFRESH_TOKEN" ] || [ -z "$PUBLISHER_ID" ] || [ -z "$EXTENSION_ID" ]; then
+            echo "::notice::Chrome Web Store secrets not set, skipping Chrome."; exit 0
+          fi
+          ZIP="release/zurp-chrome-${{ needs.build.outputs.version }}.zip"
+          if [ "$DRAFT" = "true" ]; then
+            npx --yes chrome-webstore-upload-cli@4 upload --source "$ZIP"
+            echo "::notice::Uploaded as a draft. Submit it in the Developer Dashboard."
+          else
+            npx --yes chrome-webstore-upload-cli@4 --source "$ZIP"
+            echo "::notice::Chrome ${{ needs.build.outputs.version }} submitted for review."
+          fi

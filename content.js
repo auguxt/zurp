@@ -54,7 +54,7 @@
     kbd { font: 600 10.5px system-ui; padding: 0 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--btn); }
   </style>
   <div class="card">
-    <div class="row"><img class="logo" src="${iconURL}" alt=""><div><div class="title">Zurp Chat Extractor</div><div class="sub" data-r="sub">${MODE === "pick" ? "Pick mode" : "Exporting your " + SITE.name + " chat"}</div></div><button class="x" title="Hide" data-r="x">×</button></div>
+    <div class="row"><img class="logo" alt=""><div><div class="title">Zurp Chat Extractor</div><div class="sub" data-r="sub"></div></div><button class="x" title="Hide" data-r="x">×</button></div>
     <div class="count"><span class="num" data-r="num">0</span><span class="unit">messages</span></div>
     <div class="status" data-r="status">Starting…</div>
     <div class="track"><div class="bar" data-r="bar"></div></div>
@@ -65,6 +65,8 @@
   </div>`;
   document.documentElement.appendChild(overlay);
   const R = (n) => shadow.querySelector(`[data-r="${n}"]`);
+  shadow.querySelector(".logo").src = iconURL;
+  R("sub").textContent = MODE === "pick" ? "Pick mode" : "Exporting your " + SITE.name + " chat";
   const ui = { status: R("status"), bar: R("bar"), btns: R("btns"), num: R("num"), steps: Array.from(R("steps").children), card: shadow.querySelector(".card") };
   R("x").onclick = () => { if (window.__FC_RUNNING) { overlay.style.opacity = ".0"; overlay.style.pointerEvents = "none"; setTimeout(() => { overlay.style.opacity = ""; overlay.style.pointerEvents = ""; }, 6000); } else overlay.remove(); };
   function button(label, onClick, primary) {
@@ -449,7 +451,8 @@
             (on ? "border:2px solid #4f46e5;background:rgba(79,70,229,.10);" : "border:1px dashed rgba(79,70,229,.65);");
           layer.appendChild(b);
         });
-        ui.status.innerHTML = `<b>${els.length}</b> messages look like this one. Click to use them.<br><kbd>↑</kbd> bigger · <kbd>↓</kbd> smaller · <kbd>Esc</kbd> cancel`;
+        ui.status.innerHTML = `<b></b> messages look like this one. Click to use them.<br><kbd>↑</kbd> bigger · <kbd>↓</kbd> smaller · <kbd>Esc</kbd> cancel`;
+        ui.status.firstChild.textContent = String(els.length);
       }
       function update(target) {
         if (!target || target === layer || target.closest?.("#__fc_overlay")) return;
@@ -598,6 +601,7 @@
       if (usedSmart && used === "scroll") used = "smart";
       if (cancelled) throw new Error("Cancelled");
       if (!messages.length) throw new Error("No messages were found.");
+      if (typeof SITE.finalize === "function") { try { messages = SITE.finalize(messages) || messages; } catch (e) { /* keep raw messages */ } }
       setStatus(`Saving ${messages.length} messages…`, 98);
       await chrome.storage.local.set({
         cgptExport: {

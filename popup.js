@@ -20,8 +20,8 @@ const BLOCKED = /^(chrome|edge|brave|opera|vivaldi|about|chrome-extension|devtoo
   if (url.protocol === "file:") $("blockedText").textContent = (navigator.userAgent.includes("Firefox") ? "Firefox doesn't let extensions read files on your computer. Open the file with Open an export file instead." : "To read files on your computer, turn on “Allow access to file URLs” for Zurp in chrome://extensions.");
   const d = FCSites.describe(url.hostname, url.pathname + url.search);
   $("siteRow").classList.remove("off");
-  $("siteName").innerHTML = d.name ? `<b></b>` : "Any chat page";
-  if (d.name) $("siteName").firstChild.textContent = d.name;
+  if (d.name) { const b = document.createElement("b"); b.textContent = d.name; $("siteName").replaceChildren(b); }
+  else $("siteName").textContent = "Any chat page";
   $("siteTag").hidden = false;
   $("siteTag").textContent = d.mode === "tuned" ? "Tuned" : "Smart mode";
   $("siteTag").title = d.mode === "tuned" ? "Zurp has a reader made for this site" : "Zurp finds the messages on the page by itself";

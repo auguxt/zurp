@@ -1,0 +1,46 @@
+name: "🐞 Something doesn't work"
+description: A site or export file that Zurp can't read, or a wrong / incomplete PDF
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Zurp better!
+        ⚠️ **Issues are public. Never paste your private chats, names, phone numbers or screenshots that show them.** Blur or crop them first.
+  - type: input
+    id: site
+    attributes:
+      label: Site or export file
+      placeholder: "e.g. web.whatsapp.com, chatgpt.com, Instagram export zip"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: ["Chrome", "Firefox", "Edge", "Brave", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Zurp version
+      description: Shown in chrome://extensions or about:addons
+      placeholder: "3.0.0"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which button did you use?
+      options: ["Export this chat", "Pick messages", "Open an export file"]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The message Zurp showed, how many messages it found, what was missing or wrong
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: About how long is the chat?
+      placeholder: "e.g. 300 messages, 4 months"

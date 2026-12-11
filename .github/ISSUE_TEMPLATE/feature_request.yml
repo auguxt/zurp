@@ -1,0 +1,16 @@
+name: "✨ Add a site or feature"
+description: Ask for a new chat site, app export file or feature
+labels: ["enhancement"]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: Site, app or feature
+      placeholder: "e.g. support for chat.example.com"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Details
+      description: How you use it today. For export files, which menu creates the file. Don't attach real private exports.

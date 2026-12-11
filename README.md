@@ -1,4 +1,4 @@
-# Zurp Chat Extractor v3.0
+# Zurp Chat Extractor v3.1
 
 Save any chat, from the very first message, to PDF, Markdown, text or HTML. Free, unlimited and private.
 
@@ -44,15 +44,9 @@ Open **Supported apps** in the popup for the full list, with export-file steps.
 2. Use **Pick messages** and click one message.
 3. For very long chats, use the app's export file.
 
-## Files
-| File | Role |
-|---|---|
-| `manifest.json` | MV3 manifest |
-| `popup.*`, `background.js` | Popup and page routing |
-| `sites.js` | Tuned readers, the catalog and site detection |
-| `smart.js` | Smart mode: finds the message list on any page |
-| `content.js` | Scroll engine, Pick mode and progress overlay |
-| `importers.js` | Export-file parsers (zip, tar, CSV, JSON, TXT) |
-| `convert.js` | ChatGPT export conversion |
-| `export.*`, `theme.css` | PDF / download page |
-| `supported.*` | Supported-apps page |
+## More docs
+- [How it works](docs/HOW_IT_WORKS.md): architecture, modes and safety
+- [Releasing](RELEASING.md): automatic releases to Firefox and Chrome from a git tag
+- [Changelog](CHANGELOG.md)
+- [Ideas](docs/IDEAS.md)
+- Problems or requests: [GitHub issues](https://github.com/auguxt/zurp/issues). Never paste private chats there.

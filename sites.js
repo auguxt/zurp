@@ -319,6 +319,38 @@ self.FCSites = self.FCSites || (() => {
       return { sender, timeText: m ? m[1] : "", placeholder };
     },
   });
+  // "[21:15, 31/12/2023]" / "[9:05 pm, 12/31/23]" / "[2023-12-31 21:15]" -> ISO time.
+  // Day/month order is decided once for the whole chat (like the .txt importer).
+  function waDates(messages) {
+    const parts = messages.map((m) => {
+      const t = (m.timeText || "").replace(/[\u202f\u00a0]/g, " ");
+      const d = t.match(/(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})/), c = t.match(/(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([ap]\.?\s?m\.?)?/i);
+      return d && c ? { d: [+d[1], +d[2], +d[3]], c } : null;
+    });
+    let order = null;
+    for (const p of parts) {
+      if (!p) continue;
+      if (p.d[0] > 31) { order = "ymd"; break; }
+      if (p.d[0] > 12) { order = "dmy"; break; }
+      if (p.d[1] > 12) { order = "mdy"; break; }
+    }
+    order = order || (/^en-(US|PH|CA)$/i.test(navigator.language) ? "mdy" : "dmy");
+    messages.forEach((m, i) => {
+      const p = parts[i];
+      if (!p || m.time) return;
+      let [d, mo, y] = order === "ymd" ? [p.d[2], p.d[1], p.d[0]] : order === "mdy" ? [p.d[1], p.d[0], p.d[2]] : p.d;
+      if (y < 100) y += 2000;
+      let h = +p.c[1];
+      const ap = (p.c[4] || "").toLowerCase();
+      if (ap.startsWith("p") && h < 12) h += 12;
+      if (ap.startsWith("a") && h === 12) h = 0;
+      const dt = new Date(y, mo - 1, d, h, +p.c[2], +(p.c[3] || 0));
+      if (!isNaN(dt) && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) m.time = dt.toISOString();
+    });
+    return messages;
+  }
+  WHATSAPP.finalize = waDates;
+
   const DISCORD = hinted({
     id: "discord", name: "Discord", kind: "app", multi: true,
     match: (h) => /(^|\.)discord\.com$/.test(h),

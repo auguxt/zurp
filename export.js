@@ -18,27 +18,30 @@
       ? d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
+  // All HTML goes through DOMPurify (lib/purify.min.js, unmodified 3.5.1).
+  // Chat content gets a strict profile; Zurp's own markup is passed through setHTML().
+  const CHAT_PURIFY = {
+    RETURN_DOM_FRAGMENT: true,
+    FORBID_TAGS: ["style", "svg", "form", "input", "button", "textarea", "select", "option", "template", "noscript", "iframe", "object", "embed", "link", "meta", "base"],
+    FORBID_ATTR: ["style", "srcset", "id", "name", "formaction", "action"],
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|#|data:image\/)/i,
+  };
   function sanitize(html) {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = html;
-    tpl.content.querySelectorAll("script, style, iframe, frame, frameset, object, embed, applet, link, meta, form, input, button, textarea, select, base, svg, template, noscript, portal").forEach((n) => n.remove());
-    tpl.content.querySelectorAll("*").forEach((el) => {
-      for (const a of Array.from(el.attributes)) {
-        const name = a.name.toLowerCase();
-        const val = (a.value || "").trim().toLowerCase();
-        if (name.startsWith("on") || name === "style" || name === "srcset") el.removeAttribute(a.name);
-        else if (name === "formaction" || name === "action" || name === "xlink:href" || name === "srcdoc") el.removeAttribute(a.name);
-        else if ((name === "href" || name === "src") && !/^(https?:|mailto:|tel:|#|data:image\/)/.test(val.replace(/[\s\u0000-\u001f]+/g, ""))) el.removeAttribute(a.name);
-      }
-      if (el.tagName === "A") { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer"); }
-      if (el.tagName === "IMG" && !/^(https?:|data:image\/)/i.test(el.getAttribute("src") || "")) el.remove();
-    });
-    tpl.content.querySelectorAll('pre > code[class*="language-"]').forEach((code) => {
+    const frag = DOMPurify.sanitize(String(html), CHAT_PURIFY);
+    frag.querySelectorAll("a").forEach((a) => { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener noreferrer"); });
+    frag.querySelectorAll("img").forEach((img) => { if (!/^(https?:|data:image\/)/i.test(img.getAttribute("src") || "")) img.remove(); });
+    frag.querySelectorAll('pre > code[class*="language-"]').forEach((code) => {
       const m = code.className.match(/language-([\w+#.-]+)/);
       if (m && !code.parentElement.hasAttribute("data-lang")) code.parentElement.setAttribute("data-lang", m[1]);
     });
-    return tpl.innerHTML;
+    const box = document.createElement("div");
+    box.append(frag);
+    return box.innerHTML; // serialised (read only) so it can be part of the message template
   }
+  // Replace an element's content with (already escaped) Zurp markup, sanitised once more by DOMPurify.
+  const OWN_PURIFY = { RETURN_DOM_FRAGMENT: true, ADD_ATTR: ["target"] };
+  const toDOM = (html) => DOMPurify.sanitize(String(html), OWN_PURIFY);
+  const setHTML = (el, html) => el.replaceChildren(toDOM(html));
   const SITE_LETTER = { chatgpt: "G", claude: "C", gemini: "✦", grok: "X", deepseek: "D", telegram: "T", perplexity: "P", copilot: "C", aistudio: "A", poe: "P", kimi: "K",
     mistral: "M", metaai: "M", qwen: "Q", huggingchat: "H", notebooklm: "N", duckai: "D", characterai: "C", pi: "π", zai: "Z" };
   const isApp = () => data.kind === "app" || ["telegram", "whatsapp", "instagram", "messenger", "discord", "slack", "gmessages", "linkedin", "x", "teams", "googlechat", "snapchat", "reddit"].includes(data.site);
@@ -55,8 +58,9 @@
   // a "Monday, 5 January 2026" divider whenever the day changes (chats with timestamps only)
   function dayDivider(m, i) {
     if (!m.time || !(m.sender || isApp())) return "";
-    const prev = data.messages[i - 1];
-    if (prev && prev.time && dayKey(prev.time) === dayKey(m.time)) return "";
+    let j = i - 1;
+    while (j >= 0 && !data.messages[j].time) j--; // skip photos/stickers without a timestamp
+    if (j >= 0 && dayKey(data.messages[j].time) === dayKey(m.time)) return "";
     const d = new Date(m.time);
     return `<div class="day"><span>${esc(d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }))}</span></div>`;
   }
@@ -150,10 +154,10 @@
     const chip = (v, l) => `<span class="chip"><b>${v}</b>${l}</span>`;
     const span = first && first.time && last && last.time ? `${fmtDate(first.time, false)} – ${fmtDate(last.time, false)}` : "";
     const people = new Set(data.messages.filter((x) => x.role !== "system").map((x) => x.from || x.sender).filter(Boolean));
-    $("docHeader").innerHTML = `<div class="kicker">${esc(data.sourceName || data.assistantName || "AI")} ${isApp() ? "chat" : "conversation"}</div>
+    setHTML($("docHeader"), `<div class="kicker">${esc(data.sourceName || data.assistantName || "AI")} ${isApp() ? "chat" : "conversation"}</div>
       <h1>${esc(data.title || "AI conversation")}</h1>
       <div class="chips">${chip(total.toLocaleString(), "messages")}${people.size > 1 ? chip(people.size, people.size === 2 ? "people" : "participants") : ""}${parts > 1 ? chip(`Part ${partIndex + 1} of ${parts}`, `messages ${start + 1}–${end}`) : ""}${span ? chip(esc(span), "date range") : ""}${chip(esc(fmtDate(data.exportedAt, false)), "exported")}</div>
-      <div class="meta">${esc(data.url || "")}</div>`;
+      <div class="meta">${esc(data.url || "")}</div>`);
     $("partLabel").textContent = parts > 1 ? `Part ${partIndex + 1} / ${parts}  (msgs ${start + 1}–${end})` : `${total} messages`;
     $("prevBtn").disabled = partIndex === 0;
     $("nextBtn").disabled = partIndex >= parts - 1;
@@ -166,7 +170,7 @@
     for (let i = start; i < end; i += CHUNK) {
       if (token !== renderToken) return false;
       const stop = Math.min(end, i + CHUNK);
-      container.insertAdjacentHTML("beforeend", data.messages.slice(i, stop).map((m, j) => messageHTML(m, i + j)).join(""));
+      container.append(toDOM(data.messages.slice(i, stop).map((m, j) => messageHTML(m, i + j)).join("")));
       $("tbInfo").textContent = `Rendering ${stop - start} / ${end - start}…`;
       await new Promise((r) => setTimeout(r, 0));
     }
@@ -186,7 +190,7 @@
     const sel = $("meSelect");
     $("meWrap").hidden = !(data.meKnown === false && names.length >= 2 && names.length <= 80);
     if (!$("meWrap").hidden) {
-      sel.innerHTML = `<option value="">Not set</option>` + names.map((n) => `<option>${esc(n)}</option>`).join("");
+      sel.replaceChildren(new Option("Not set", ""), ...names.map((n) => new Option(n, n)));
       sel.value = data.me || "";
     }
     $("swapBtn").hidden = !(data.rolesGuessed || (data.smart && !data.messages.some((m) => m.sender)));
@@ -248,12 +252,12 @@
     q = q.trim().toLowerCase();
     const list = $("convList");
     const matches = importedConvs.filter((c) => !q || c.info.title.toLowerCase().includes(q)).slice(0, 400);
-    list.innerHTML = matches.map((c) => {
+    setHTML(list, matches.map((c) => {
       const n = c.info.size;
       const big = n > 500 ? " 🔥" : "";
       return `<div class="conv" data-idx="${importedConvs.indexOf(c)}"><span class="t"><span class="fmt ${esc(c.site || c.info.format)}">${esc(c.source || c.info.assistantName)}</span>${esc(c.info.title)}${big}</span>
         <span class="m">${c.info.updated ? fmtDate(c.info.updated, false) : ""} · ~${n} msgs</span></div>`;
-    }).join("") || '<div class="conv">No chats match.</div>';
+    }).join("") || '<div class="conv">No chats match.</div>');
   }
 
   $("convList").addEventListener("click", async (ev) => {
@@ -305,7 +309,7 @@
   });
   // how-to cards for every app whose export file Zurp can open
   if (self.FCSites && $("howtoGrid")) {
-    $("howtoGrid").innerHTML = FCSites.CATALOG.filter((c) => c.file).map((c) => `<div class="how"><b>${esc(c.name)}</b><span>${esc(c.file)}</span></div>`).join("");
+    setHTML($("howtoGrid"), FCSites.CATALOG.filter((c) => c.file).map((c) => `<div class="how"><b>${esc(c.name)}</b><span>${esc(c.file)}</span></div>`).join(""));
   }
 
   function showImport() {

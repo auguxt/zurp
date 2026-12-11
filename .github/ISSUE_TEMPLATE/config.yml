@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Supported apps and how to get export files
+    url: https://github.com/auguxt/zurp#supported
+    about: Check this list first

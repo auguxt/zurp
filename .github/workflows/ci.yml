@@ -1,0 +1,42 @@
+# Checks every push and pull request: syntax, build, Mozilla's linter.
+# Nothing is published here. See release.yml for that.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: JavaScript syntax
+        run: for f in *.js; do node --check "$f"; done
+
+      - name: Build Chrome + Firefox packages
+        run: python3 scripts/build.py
+
+      - name: Mozilla linter (fails only on errors)
+        run: npx --yes web-ext@10 lint --source-dir release/firefox-unpacked
+
+      - name: Keep the build artifacts for 7 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: zurp-packages
+          path: release/*.zip
+          retention-days: 7

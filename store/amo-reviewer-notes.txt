@@ -1,0 +1,18 @@
+Zurp saves the chat the user has open as a PDF / Markdown / TXT / HTML file.
+
+- No host permissions. It uses activeTab + scripting: content scripts are injected only after the user clicks the toolbar button on that tab.
+- No remote code, no analytics, no servers. All processing is local.
+- data_collection_permissions = none: nothing is sent to the developer or any third party.
+- One network exception: on chatgpt.com and claude.ai, "fast export" fetches the open conversation from that same site's own API, using the user's existing session. The data goes only into the local export page.
+- storage / unlimitedStorage: passes the extracted chat from the tab to the extension's export page (long chats can be several MB).
+- "Open an export file" parses files the user picks (WhatsApp .txt, Telegram result.json, Instagram/Discord zip, and so on) locally, with FileReader.
+- HTML safety: all HTML is inserted through DOMPurify (lib/purify.min.js). Chat HTML/Markdown uses a strict profile (no style/svg/form/iframe, style/srcset attributes removed, only http(s)/mailto/tel/data:image URLs). The only remaining innerHTML writes are constant strings. Extension pages use the default MV3 CSP.
+- Third-party libraries (unmodified, minified official builds):
+  - lib/purify.min.js: DOMPurify 3.5.1, https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js
+    sha256 a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64
+  - lib/marked.min.js: marked 15.0.12, https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js
+    sha256 3e7e7d7feb3e5d58cb6c804f68ab5c24cc7e5eb6270fd6e5cbb9124739217d0c
+  The UNSAFE_VAR_ASSIGNMENT warning in lib/purify.min.js comes from DOMPurify itself. The linter's library list only knows DOMPurify up to 2.3.5, so it flags this newer, safer version.
+- Source code: https://github.com/auguxt/zurp (no build step; scripts/build.py only swaps the manifest background key for Firefox).
+
+How to test: open any chat on chatgpt.com (or web.telegram.org / web.whatsapp.com), click the Zurp icon, choose "Export this chat", then "Save as PDF". Or use the popup's "Open an export file" with any WhatsApp "Export chat" .txt file.
